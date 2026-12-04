@@ -403,12 +403,9 @@
       "ElevenLabs", "Outlook Mail"
     ];
     const track = $("#marqueeTrack");
-    const repeated = [...names, ...names];
-    track.innerHTML = repeated.map(name => `
-      <div class="marquee-item">
-        <span class="marquee-dot"></span>
-        <span>${escapeHTML(name)}</span>
-      </div>`).join("");
+    if (!track) return;
+    const repeated = [...names, ...names, ...names, ...names];
+    track.innerHTML = repeated.map(name => `<div class="mq-tile" title="${escapeHTML(name)}">${brandSVG(name)}</div>`).join("");
   }
 
   $("#productGrid").addEventListener("click", event => {
@@ -530,8 +527,8 @@
   if (accountBar) accountBar.addEventListener("click", openAuthModal);
 
   $("#currentYear").textContent = new Date().getFullYear();
-  initMarquee();
-  initTicker();
+  try { initMarquee(); } catch (e) { /* marquee must never block products */ }
+  try { initTicker(); } catch (e) { /* ticker must never block products */ }
   renderProducts();
   updateAuthButton();
 
