@@ -267,12 +267,27 @@
 
     $("#emptyState").style.display = filtered.length ? "none" : "block";
 
-    if (window.gsap) {
-      gsap.fromTo(".product-card",
-        { opacity: 0, y: 18 },
-        { opacity: 1, y: 0, duration: .45, stagger: .045, ease: "power2.out", clearProps: "all" }
-      );
-    }
+    setupCardReveal();
+  }
+
+  // Scroll-triggered card reveal: cards stay hidden until they scroll into view,
+  // then animate in. Initial hidden state is set by GSAP itself, so if GSAP
+  // fails to load the cards simply stay visible.
+  let cardTriggers = [];
+  function setupCardReveal() {
+    if (!(window.gsap && window.ScrollTrigger)) return;
+    cardTriggers.forEach(t => t.kill());
+    cardTriggers = [];
+    const cards = gsap.utils.toArray(".product-card");
+    if (!cards.length) return;
+    gsap.set(cards, { opacity: 0, y: 26 });
+    ScrollTrigger.batch(cards, {
+      start: "top 94%",
+      once: true,
+      onEnter: batch => gsap.to(batch, { opacity: 1, y: 0, duration: .55, stagger: .07, ease: "power2.out", overwrite: true })
+    });
+    cardTriggers = ScrollTrigger.getAll().filter(t => t.trigger && t.trigger.classList && t.trigger.classList.contains("product-card"));
+    ScrollTrigger.refresh();
   }
 
   function changeQuantity(id, delta, maxValue) {
