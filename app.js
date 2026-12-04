@@ -60,7 +60,7 @@
     if (/vpn|nordvpn|expressvpn|surfshark|proton/.test(value)) return "VPN";
     if (/spotify|prime video|crunchyroll|apple music|pocketfm/.test(value)) return "Streaming";
     if (/canva|capcut|adobe|figma/.test(value)) return "Design & Video";
-    if (/claude|chatgpt|gemini|grok|lovable|replit|kling|codex|cursor|api/.test(value)) return "AI Tools";
+    if (/claude|muse|chatgpt|gemini|grok|lovable|replit|kling|codex|cursor|api/.test(value)) return "AI Tools";
     return "Productivity";
   }
 
@@ -72,7 +72,7 @@
       </svg>`;
 
     const paths = [
-      { match: /claude/, color: "#D97757", svg: icon(`
+      { match: /claude|muse/, color: "#D97757", svg: icon(`
         <path d="M24 4 28.5 17.5 42 22l-13.5 4.5L24 40l-4.5-13.5L6 22l13.5-4.5L24 4Z"/>
         <path d="m39 31 2.2 6.8L48 40l-6.8 2.2L39 49l-2.2-6.8L30 40l6.8-2.2L39 31Z"/>`) },
       { match: /chatgpt|openai/, color: "#10A37F", svg: icon(`
@@ -225,7 +225,9 @@
     else if (sort === "stock") filtered.sort((a, b) => Number(getStockInfo(b).available) - Number(getStockInfo(a).available));
     else filtered.sort((a, b) => a._index - b._index);
 
-    $("#productCount").textContent = `${products.length}+ Premium products`;
+    const sp = $("#statProducts"), si = $("#statInStock");
+    if (sp) sp.textContent = products.length;
+    if (si) si.textContent = products.filter(pr => getStockInfo(pr).available).length;
 
     const grid = $("#productGrid");
     grid.innerHTML = filtered.map(product => {
@@ -354,14 +356,22 @@
 
   function updateAuthButton() {
     const button = $("#signInButton");
+    const bar = $("#accountBar");
     const saved = localStorage.getItem("mcs_user");
-    if (!saved) { button.textContent = "Sign in"; return; }
+    if (!saved) {
+      button.textContent = "Sign in";
+      if (bar) bar.textContent = "Sign in / Create your account →";
+      return;
+    }
     try {
       const user = JSON.parse(saved);
-      button.textContent = (user.name || user.email || "Account").split(" ")[0];
+      const label = user.name || user.email || "Account";
+      button.textContent = label.split(" ")[0];
+      if (bar) bar.textContent = `✓ Signed in as ${label}`;
     } catch (_) {
       localStorage.removeItem("mcs_user");
       button.textContent = "Sign in";
+      if (bar) bar.textContent = "Sign in / Create your account →";
     }
   }
 
@@ -472,8 +482,41 @@
   window.toggleAuthMode = toggleAuthMode;
   window.closeModal = closeModal;
 
+  // Live purchases ticker (rotates catalogue products as platform activity).
+  function initTicker() {
+    const el = $("#tickerItem");
+    if (!el || !products.length) return;
+    const picks = products.filter((_, i) => i % 6 === 0).slice(0, 9);
+    const times = ["1 min ago", "2 min ago", "4 min ago", "7 min ago", "11 min ago", "16 min ago", "23 min ago", "31 min ago", "44 min ago"];
+    let idx = 0;
+    const show = () => {
+      const prod = picks[idx % picks.length];
+      el.style.opacity = 0;
+      setTimeout(() => {
+        el.innerHTML = `<span style="color:#94A3B8">Bought</span><span class="t-ico">${brandSVG(prod.name)}</span><b>${escapeHTML(prod.name)}</b><span class="t-time">· ${times[idx % times.length]}</span>`;
+        el.style.opacity = 1;
+      }, 350);
+      idx++;
+    };
+    show();
+    setInterval(show, 4200);
+  }
+
+  const searchBtn = $("#searchBtn");
+  if (searchBtn) searchBtn.addEventListener("click", () => {
+    document.getElementById("products").scrollIntoView({ behavior: "smooth" });
+    setTimeout(() => $("#productSearch").focus(), 450);
+  });
+  const menuBtn = $("#menuBtn");
+  if (menuBtn) menuBtn.addEventListener("click", () => $("#mobileMenu").classList.toggle("open"));
+  const mobileSignIn = $("#mobileSignIn");
+  if (mobileSignIn) mobileSignIn.addEventListener("click", e => { e.preventDefault(); $("#mobileMenu").classList.remove("open"); openAuthModal(); });
+  const accountBar = $("#accountBar");
+  if (accountBar) accountBar.addEventListener("click", openAuthModal);
+
   $("#currentYear").textContent = new Date().getFullYear();
   initMarquee();
+  initTicker();
   renderProducts();
   updateAuthButton();
 
